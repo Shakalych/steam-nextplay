@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NextPlay — Умный подбор игр из Steam</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">▶</div>
+        <div>
+          <div class="brand-title">NextPlay</div>
+          <div class="brand-sub">Умный подбор игр из твоего Steam</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs">
+        <button class="tab-btn active" data-tab="roulette">🎰 Рулетка</button>
+        <button class="tab-btn" data-tab="swipe">🔥 Свайпы</button>
+        <button class="tab-btn" data-tab="library">📚 Библиотека</button>
+      </nav>
+
+      <div class="profile-bar">
+        <div id="profileSummary" class="profile-chip">
+          <span class="dot offline"></span>
+          <span>Профиль не подключён</span>
+        </div>
+        <button id="openConnectBtn" class="btn btn-primary">Подключить Steam</button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="workspace">
+      <!-- Sidebar Filters -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <label class="label">Поиск игры</label>
+          <input id="searchInput" type="text" class="input" placeholder="Название игры..." />
+        </div>
+
+        <div class="sidebar-section">
+          <label class="label">Под настроение</label>
+          <div class="preset-list" id="presetList">
+            <button class="preset-btn active" data-preset="all">🎮 Все доступные</button>
+            <button class="preset-btn" data-preset="singleplayer">👤 Без онлайн-игр</button>
+            <button class="preset-btn" data-preset="coop">👥 Игры для двоих (Кооп)</button>
+            <button class="preset-btn" data-preset="unplayed">✨ Ни разу не запускал (0 ч)</button>
+            <button class="preset-btn" data-preset="unfinished">⏳ Начал и бросил (0.5–5 ч)</button>
+            <button class="preset-btn" data-preset="installed">💾 Только установленные</button>
+            <button class="preset-btn" data-preset="shortlist">⭐ Мой список «На вечер»</button>
+            <button class="preset-btn" data-preset="hidden">🙈 Скрытые</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <label class="label">Фильтры</label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="onlyInstalledCheck" />
+            <span>Только установленные на ПК</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="excludeOnlineCheck" />
+            <span>Без онлайн-игр (только по сети)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="excludeZeroCheck" />
+            <span>Скрыть игры 100+ часов</span>
+          </label>
+        </div>
+
+        <div class="sidebar-section">
+          <label class="label">Отзывы в Steam</label>
+          <select id="minRatingSelect" class="input">
+            <option value="0">Любые отзывы</option>
+            <option value="70">Положительные и выше (70%+)</option>
+            <option value="80">Очень положительные (80%+)</option>
+            <option value="90">Крайне положительные (90%+)</option>
+          </select>
+        </div>
+
+        <div class="sidebar-section">
+          <label class="label">Сортировка в библиотеке</label>
+          <select id="sortSelect" class="input">
+            <option value="playtime_desc">По часам (сначала больше)</option>
+            <option value="playtime_asc">По часам (сначала меньше)</option>
+            <option value="name_asc">По алфавиту (A–Z)</option>
+            <option value="random">Вперемешку</option>
+          </select>
+        </div>
+
+        <div class="stats-card" id="statsCard">
+          <div class="stat-row"><span>Показано:</span><strong id="statFiltered">0</strong></div>
+          <div class="stat-row"><span>Всего в Steam:</span><strong id="statTotal">0</strong></div>
+          <div class="stat-row"><span>Установлено:</span><strong id="statInstalled">0</strong></div>
+          <div class="stat-row"><span>На вечер:</span><strong id="statShortlist">0</strong></div>
+        </div>
+      </aside>
+
+      <!-- Content Area -->
+      <main class="content">
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-icon">🎮</div>
+          <h2>Подключи свой открытый профиль Steam</h2>
+          <p>Мы загрузим твою библиотеку, определим уже установленные на ПК игры и поможем выбрать, во что залипнуть прямо сейчас.</p>
+          <button id="emptyConnectBtn" class="btn btn-primary btn-lg">Подключить профиль</button>
+        </div>
+
+        <!-- TAB 1: ROULETTE -->
+        <section id="tab-roulette" class="tab-panel active">
+          <div class="roulette-stage">
+            <div class="roulette-header">
+              <div>
+                <h1>Рулетка бэклога</h1>
+                <p class="muted">Крутит только по играм, которые подходят под твои фильтры слева (<span id="roulettePoolCount">0</span> шт.)</p>
+              </div>
+              <button id="spinBtn" class="btn btn-accent btn-lg">🎲 Крутить рулетку!</button>
+            </div>
+
+            <div class="roulette-viewport">
+              <div class="roulette-pointer"></div>
+              <div id="rouletteTrack" class="roulette-track"></div>
+            </div>
+
+            <div id="winnerPanel" class="winner-panel hidden"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SWIPE -->
+        <section id="tab-swipe" class="tab-panel">
+          <div class="swipe-stage">
+            <div class="swipe-header">
+              <h1>Быстрый разбор (Свайпы)</h1>
+              <p class="muted">Отсеивай лишнее и собирай список «На вечер». Горячие клавиши: ← Скрыть, ↓ Пропустить, → На вечер, Enter Играть</p>
+            </div>
+            <div id="swipeCardContainer" class="swipe-card-container"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: LIBRARY -->
+        <section id="tab-library" class="tab-panel">
+          <div id="libraryGrid" class="library-grid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Connect / Settings Modal -->
+  <div id="connectModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Подключение Steam-профиля</h2>
+        <button id="closeModalBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="localUsersBox" class="local-users-box hidden">
+          <label class="label">Найдены аккаунты Steam на этом ПК (кликни для выбора):</label>
+          <div id="localUsersList" class="chip-list"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="label">Ссылка на открытый профиль Steam или SteamID64</label>
+          <input id="profileInput" type="text" class="input" placeholder="https://steamcommunity.com/id/твой_ник/ или 76561198..." />
+        </div>
+
+        <div class="form-group">
+          <label class="label">Профили семьи Steam (необязательно, через запятую)</label>
+          <input id="familyInput" type="text" class="input" placeholder="Ссылки или SteamID64 участников семьи" />
+          <div class="hint">
+            Steam API отдаёт только личные игры. Добавь сюда открытые профили семьи, чтобы видеть и семейную библиотеку.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label class="label">Steam Web API Key (рекомендуется)</label>
+            <a href="#" id="getApiKeyLink" class="link">Получить ключ за 10 сек ↗</a>
+          </div>
+          <input id="apiKeyInput" type="password" class="input" placeholder="Вставь ключ (сохраняется только локально на ПК)" />
+          <div class="hint">
+            Steam сейчас часто блокирует парсинг страниц без ключа. Бесплатный ключ даёт мгновенную загрузку всей библиотеки и часов.
+          </div>
+        </div>
+
+        <div id="connectError" class="error-box hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="loadLocalOnlyBtn" class="btn btn-ghost">Только установленные на ПК</button>
+        <button id="syncProfileBtn" class="btn btn-primary">Загрузить библиотеку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Details Modal -->
+  <div id="detailsModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="detailsTitle">Игра</h2>
+        <button id="closeDetailsBtn" class="icon-btn">✕</button>
+      </div>
+      <div id="detailsBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
